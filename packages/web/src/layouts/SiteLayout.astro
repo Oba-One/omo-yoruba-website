@@ -245,9 +245,12 @@ const analyticsOn = Boolean(PUBLIC_POSTHOG_KEY) && settings?.analyticsEnabled !=
 
       // A page answering under another policy (a deploy since this tab loaded) opens with a full load, which
       // brings its own policy, rather than a swap whose scripts the current policy might refuse (ADR 0062).
-      // Preventing the preparation after the page has loaded is the router's own way out: it sets the address
-      // and returns, with no history entry, swap or page-load of its own. A form's answer still swaps, as the
-      // router does for a page without view transitions, so what was typed survives.
+      // For a link, preventing the preparation after the page has loaded is enough: the router sets the address
+      // and returns, with no history entry, swap or page-load of its own. On Back and Forward the browser has
+      // already changed the address, and setting it again loads nothing when it has a fragment, so the page
+      // reloads instead, and the loader never settles, which keeps the router from setting the address over the
+      // reload. A traverse that a later navigation replaced (`signal`) does neither. A form's answer still swaps,
+      // as the router does for a page without view transitions, so what was typed survives.
       document.addEventListener('astro:before-preparation', (event) => {
         const load = event.loader;
         event.loader = async () => {
@@ -257,6 +260,10 @@ const analyticsOn = Boolean(PUBLIC_POSTHOG_KEY) && settings?.analyticsEnabled !=
             !event.formData &&
             policyChanged(document, event.newDocument)
           ) {
+            if (event.navigationType === 'traverse' && !event.signal.aborted) {
+              window.location.reload();
+              await new Promise(() => {});
+            }
             event.preventDefault();
           }
         };

@@ -142,9 +142,66 @@ test.describe('site chrome', () => {
     await expect(page).toHaveURL(/\/impact$/);
     await expect(page.locator('h1')).toBeVisible();
     expect(await marker()).toBe(false);
-    // The full load replaced the swap: one history entry for the page, so Back returns to Our Story.
+    // The full load replaced the swap: one history entry for the page, so Back returns to Our Story, whose policy
+    // differs again, with one load of its own.
+    await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+    const documents: string[] = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname);
+    });
     await page.goBack();
+    await expect(page.locator('head meta[name="oy-csp"]')).not.toHaveAttribute(
+      'content',
+      'from-another-deploy',
+    );
+    expect(await marker()).toBe(false);
     await expect(page).toHaveURL(/\/our-story$/);
+    expect(documents).toEqual(['/our-story']);
+  });
+
+  test('Back and Forward to an address with a fragment load a page from another deploy once (ADR 0062)', async ({
+    page,
+  }) => {
+    const mark = () => page.evaluate(() => Object.assign(window, { sameDocument: true }));
+    const marker = () =>
+      page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument === true);
+    const policy = page.locator('head meta[name="oy-csp"]');
+    await page.goto('/our-story');
+    await mark();
+    await page.locator('footer a[href="/get-involved#member"]').first().click();
+    await expect(page).toHaveURL(/\/get-involved#member$/);
+    await page.locator('footer a[href="/impact#governance"]').first().click();
+    await expect(page).toHaveURL(/\/impact#governance$/);
+    expect(await marker()).toBe(true);
+
+    // Get Involved as a deploy with another policy would serve it, so Back and then Forward both cross one.
+    await page.route('**/get-involved', async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text()).replace(
+        /(<meta name="oy-csp" content=")[^"]*"/,
+        '$1from-another-deploy"',
+      );
+      await route.fulfill({ response, body: html });
+    });
+    const documents: string[] = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname);
+    });
+
+    await page.goBack();
+    await expect(policy).toHaveAttribute('content', 'from-another-deploy');
+    // Loaded, so the router is listening again before Forward.
+    await page.waitForLoadState();
+    expect(await marker()).toBe(false);
+    await expect(page).toHaveURL(/\/get-involved#member$/);
+    expect(documents).toEqual(['/get-involved']);
+
+    await mark();
+    await page.goForward();
+    await expect(policy).not.toHaveAttribute('content', 'from-another-deploy');
+    expect(await marker()).toBe(false);
+    await expect(page).toHaveURL(/\/impact#governance$/);
+    expect(documents).toEqual(['/get-involved', '/impact']);
   });
 
   test('no inline script breaks the policy, on load, in the Give Dialog or across a router swap (ADR 0062)', async ({
