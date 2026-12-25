@@ -1,6 +1,6 @@
 # Repository adapter: Omo Yorùbá of Southern California website
 
-The kit skills (review, debug, plan, ship, research) keep the method; this file holds what is specific to this repository. Each skill reads its own section plus `## checks`. `AGENTS.md` owns the rules; where it says more, follow it.
+The kit skills (review, debug, plan, ship-change, research) keep the method; this file holds what is specific to this repository. Each skill reads its own section (`## ship` for ship-change) plus `## checks`. `AGENTS.md` owns the rules; where it says more, follow it.
 
 ## checks
 
