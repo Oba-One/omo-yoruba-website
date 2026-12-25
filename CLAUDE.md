@@ -14,7 +14,7 @@ imported below so Claude reads it first. Repo rules belong there, not here.
   text through a file to be sure). It is a seatbelt, not a sandbox. Plain pushes are allowed.
   `.codex/hooks.json` registers the same script for Codex.
 - `.claude/skills/` is the one skill source: the repo's `oy-*` skills and the kit's `review`,
-  `debug`, `plan`, `ship` and `research`. `.agents/skills` is its symlink for Codex and other
+  `debug`, `plan`, `ship-change` and `research`. `.agents/skills` is its symlink for Codex and other
   tools; never create a second copy.
 - `.mcp.json` points Claude Code at the Sanity MCP server (OAuth on first use).
 - The Matt Pocock plugin (`claude plugins install mattpocock-skills`) provides `/code-review`
