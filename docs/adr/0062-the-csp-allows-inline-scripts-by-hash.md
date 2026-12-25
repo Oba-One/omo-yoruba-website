@@ -45,8 +45,10 @@ D13, E9). Amends ADR 0011 and ADR 0020.
 - A tab opened before a deploy keeps the old policy, and the router would run the next page's scripts under it,
   refusing any whose body changed. Every page names its policy in `<meta name="oy-csp">` (an FNV-1a fingerprint,
   `cspFingerprint`), and a swap to a page under another policy becomes a full load, which brings the new policy
-  (`src/lib/csp-swap.ts`, in the layout's bundled script). The layout prevents the router's preparation once the
-  page has loaded, which the router answers by setting the address, with no history entry or swap of its own. The
+  (`src/lib/csp-swap.ts`, in the layout's bundled script). For a link, the layout prevents the router's
+  preparation once the page has loaded, which the router answers by setting the address, with no history entry or
+  swap of its own. On Back and Forward the browser has already changed the address, and setting it again loads
+  nothing when it has a fragment (`/get-involved#member`), so the layout reloads the page instead. The
   fingerprint covers whether the policy is enforced too, so switching enforcement off reaches open tabs the same
   way. A form's answer still swaps, so what was typed survives; across such a deploy its page may need a reload.
   A deploy that changes no policy keeps the cross-fade.
